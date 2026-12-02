@@ -1,0 +1,8 @@
+agentscope==1.0.21
+# agentscope 1.0.x 里 mcp 需要在 1.x；2.x 删除了 streamablehttp_client，会导入失败
+mcp<2
+# agentscope 默认依赖里漏了这两个运行时依赖，显式装上
+sqlalchemy[asyncio]>=2.0
+tqdm>=4.66
+python-dotenv>=1.0
+pydantic>=2.0

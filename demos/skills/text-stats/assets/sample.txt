@@ -1,0 +1,9 @@
+Agent Skills 是给 Agent 的按需加载能力包。
+一个 Skill 就是一个文件夹：SKILL.md 写流程，scripts 放脚本，assets 放素材。
+模型启动时只看到 name 和 description，判断需要时才读取 SKILL.md。
+Load the skill only when it is needed, then follow the instructions step by step.
+
+Skill 与 Tool 的分工：
+- Tool 是可执行函数，JSON Schema 常驻上下文。
+- Skill 是知识与流程，按需读取，可以携带脚本。
+把重复步骤写进 Skill，Agent 就能稳定完成专门任务。
