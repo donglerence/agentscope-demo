@@ -1,0 +1,23 @@
+name: workspace_ops
+version: 1.0.0
+description: 提交前自检（file_ops + text_ops 合并版）：扫敏感信息、看文件指纹、按行定位命中位置、统计词频。
+tags:
+  - file
+  - text
+  - security
+  - preflight
+entry: workspace_ops
+register: register_tools
+python: ">=3.10"
+merged_from:
+  - file_ops
+  - text_ops
+tools:
+  - name: get_file_info
+    module: tools.file_tools
+  - name: read_lines
+    module: tools.file_tools
+  - name: count_terms
+    module: tools.text_tools
+  - name: scan_sensitive
+    module: tools.text_tools

@@ -68,6 +68,8 @@ cp .env.example .env
 | 06 | [demos/06_memory_state.py](demos/06_memory_state.py) | 记忆增删查、mark 标记、`state_dict` 持久化与恢复 | 否 |
 | 07 | [demos/07_mcp.py](demos/07_mcp.py) | 通过 MCP 协议接入外部工具（含本地 MCP Server） | 否 |
 | 08 | [demos/08_skill.py](demos/08_skill.py) | Agent Skills：`SKILL.md` 元数据、渐进式披露、skill 目录里的脚本 | 否（mock 可跑） |
+| 09 | [demos/09_skill_bank.py](demos/09_skill_bank.py) | 一个完整 skill 示例：业务手册 + 计算脚本 + 预审结论 | 否（mock 可跑） |
+| 10 | [demos/10_skill_package.py](demos/10_skill_package.py) | 代码型 skill 包：`skill.yaml` + `tools/` + `__init__.py`，以及两个 skill 合并 | 否（mock 可跑） |
 
 运行示例：
 
@@ -137,6 +139,34 @@ HTTP、鉴权头、SSE、超时全是真实的，只有服务端是假的，不�
 > 顺带发现一个真实兼容性问题：`agentscope 1.0.21` + `openai 3.x` 的流式解析会因
 > `choice.delta.audio` 为 `None` 抛 `TypeError`（`test_agentscope_stream_is_cumulative` 已标注为跳过）。
 > 这正是接口层测试的价值——Mock 测不出这类问题。
+
+### 3.3 代码型 Skill 包（Demo 10）
+
+`demos/skills/` 里的 skill 是「说明书 + 脚本」；`demos/skill_packages/` 里的是**可直接 import 的 Python 包**，
+工具以函数形式注册，不经过 shell。每个包固定五件套：
+
+```
+<skill_name>/
+├── skill.yaml        元数据 + 工具清单（唯一事实来源）
+├── SKILL.md          给模型看的说明书（front matter 必须有 name / description）
+├── __init__.py       读 skill.yaml → 批量注册工具
+├── tools/            工具实现（含 __init__.py）
+└── __pycache__/      import 时自动生成，不是手写的，不要提交
+```
+
+| 包 | 工具 | 说明 |
+| --- | --- | --- |
+| `file_ops` | `get_file_info`、`read_lines` | 文件体检 |
+| `text_ops` | `count_terms`、`scan_sensitive` | 词频统计 + 敏感信息屏蔽 |
+| `workspace_ops` | 上面 4 个 | 由前两者合并，做「提交前自检」 |
+
+合并规则与目录说明见 [demos/skill_packages/README.md](demos/skill_packages/README.md)；
+`demos/test_10_skill_package.py` 会校验「合并包的工具 == 两个源包的并集」以及「合并后工具行为与源包完全一致」。
+
+```bash
+.venv/bin/python demos/10_skill_package.py
+.venv/bin/python -m pytest demos/test_10_skill_package.py -v
+```
 
 ## 4. 最小可用代码（背下来这 15 行就够）
 
@@ -221,6 +251,7 @@ demo/
     ├── common.py         # 模型/Formatter 工厂 + 离线 Mock 模型
     ├── fake_llm_server.py # 本地 OpenAI 兼容假服务（测接口用）
     ├── test_08_skill.py  # Demo 08 的离线测试
+    ├── test_10_skill_package.py  # Demo 10 的离线测试
     ├── test_llm_api.py   # 模型接口层测试
     ├── 01_message.py
     ├── 02_react_agent.py
@@ -230,12 +261,23 @@ demo/
     ├── 06_memory_state.py
     ├── 07_mcp.py
     ├── 08_skill.py
+    ├── 09_skill_bank.py
+    ├── 10_skill_package.py
     ├── local_mcp_server.py
-    └── skills/                 # Demo 08 用到的 skill 目录
-        ├── reply-style/
-        │   └── SKILL.md
-        └── text-stats/
-            ├── SKILL.md
-            ├── assets/sample.txt
-            └── scripts/text_stats.py
+    ├── skills/                 # Demo 08：说明书 + 脚本型 skill
+    │   ├── reply-style/
+    │   │   └── SKILL.md
+    │   └── text-stats/
+    │       ├── SKILL.md
+    │       ├── assets/sample.txt
+    │       └── scripts/text_stats.py
+    ├── skills_bank/            # Demo 09：贷款预审 skill
+    │   └── loan-precheck/
+    │       ├── SKILL.md
+    │       └── scripts/loan_check.py
+    └── skill_packages/         # Demo 10：代码型 skill 包
+        ├── README.md
+        ├── file_ops/           # skill.yaml / SKILL.md / __init__.py / tools/
+        ├── text_ops/
+        └── workspace_ops/      # file_ops + text_ops 合并
 ```

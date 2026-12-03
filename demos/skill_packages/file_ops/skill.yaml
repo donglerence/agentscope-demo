@@ -1,0 +1,14 @@
+name: file_ops
+version: 1.0.0
+description: 文件体检：查看文件大小/行数/指纹，以及按行安全读取。
+tags:
+  - file
+  - inspect
+entry: file_ops
+register: register_tools
+python: ">=3.10"
+tools:
+  - name: get_file_info
+    module: tools.file_tools
+  - name: read_lines
+    module: tools.file_tools

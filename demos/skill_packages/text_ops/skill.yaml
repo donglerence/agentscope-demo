@@ -1,0 +1,14 @@
+name: text_ops
+version: 1.0.0
+description: 文本体检：统计词频，并扫描文件里的密钥、邮箱、手机号等敏感信息（只返回掩码）。
+tags:
+  - text
+  - security
+entry: text_ops
+register: register_tools
+python: ">=3.10"
+tools:
+  - name: count_terms
+    module: tools.text_tools
+  - name: scan_sensitive
+    module: tools.text_tools

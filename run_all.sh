@@ -12,7 +12,7 @@ fi
 
 export AS_PROVIDER="${AS_PROVIDER:-mock}"
 
-for f in demos/0*.py; do
+for f in demos/[0-9][0-9]_*.py; do
   echo
   echo "############################## $f ##############################"
   "$PY" "$f"
