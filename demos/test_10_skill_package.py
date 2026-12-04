@@ -93,6 +93,29 @@ def test_manifest_matches_registered_tools() -> None:
         assert _tool_names(pkg) == expected, pkg.SKILL_DIR.name
 
 
+def test_skill_md_documents_every_tool() -> None:
+    """合并 SKILL.md 时最容易漏工具：清单里每个工具都必须能在文档里找到。"""
+    for pkg in ALL_PACKAGES:
+        md = (pkg.SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
+        for item in pkg.load_manifest()["tools"]:
+            assert item["name"] in md, f"{pkg.SKILL_DIR.name}/SKILL.md 没写 {item['name']}"
+
+
+def test_skill_index_is_single_entry() -> None:
+    """合并后只注册合并版：索引里只有 1 条，且描述覆盖全部能力的关键词。
+
+    模型就是靠这段 description 决定用不用这个 skill，
+    所以关键词缺一个，就等于那个能力对模型不存在。
+    """
+    toolkit = Toolkit()
+    toolkit.register_agent_skill(str(workspace_ops.SKILL_DIR))
+    prompt = toolkit.get_agent_skill_prompt() or ""
+
+    assert prompt.count("## ") == 1, "索引里出现了多条 skill"
+    for keyword in ("文件", "密钥", "词频", "按行"):
+        assert keyword in prompt, f"description 缺少触发词：{keyword}"
+
+
 # ------------------------------------------------------------ 3. 合并正确
 
 

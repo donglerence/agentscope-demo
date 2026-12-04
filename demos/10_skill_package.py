@@ -189,14 +189,32 @@ async def main() -> None:
     # ------------------------------------------------------------------
     # 6. 同一个文件夹也能喂给 agentscope 的 skill 索引机制
     # ------------------------------------------------------------------
-    banner("6. 兼容 register_agent_skill：索引只进 prompt")
-    index_toolkit = Toolkit()
+    banner("6. 合并后别重复注册：索引里应该只剩一个入口")
+    # 错误示范：合并了还把两个源包一起注册 → 三份 description 互相竞争
+    wrong = Toolkit()
     for pkg in (file_ops, text_ops, workspace_ops):
-        index_toolkit.register_agent_skill(str(pkg.SKILL_DIR))
-    prompt = index_toolkit.get_agent_skill_prompt() or ""
-    print(f"已注册 skill：{list(index_toolkit.skills)}")
-    print(f"索引长度：{len(prompt)} 字符")
-    print("索引里是否出现工具实现：", "def get_file_info" in prompt)
+        wrong.register_agent_skill(str(pkg.SKILL_DIR))
+    wrong_prompt = wrong.get_agent_skill_prompt() or ""
+
+    # 正确做法：只注册合并版
+    right = Toolkit()
+    right.register_agent_skill(str(workspace_ops.SKILL_DIR))
+    right_prompt = right.get_agent_skill_prompt() or ""
+
+    print(
+        f"合并版 + 两个源包：{len(wrong.skills)} 个 skill，"
+        f"索引 {len(wrong_prompt)} 字符，{wrong_prompt.count('## ')} 条",
+    )
+    print(
+        f"只注册合并版    ：{len(right.skills)} 个 skill，"
+        f"索引 {len(right_prompt)} 字符，{right_prompt.count('## ')} 条",
+    )
+    print("\n模型能看到的全部内容（就这么多）：")
+    print(right_prompt)
+    print(
+        "\n模型靠这段 description 自己判断要不要用这个 skill ——"
+        "不需要额外写「意图识别」模块。",
+    )
 
     # ------------------------------------------------------------------
     # 7. 小结
@@ -206,6 +224,8 @@ async def main() -> None:
         "· 代码型 skill = skill.yaml（清单）+ SKILL.md（说明书）+ tools/（函数）+ __init__.py（注册）；\n"
         "· register_tools() 读 yaml 批量注册，加工具只改 yaml + 加函数；\n"
         "· 合并 = 工具实现原样搬入 + yaml 取并集 + merged_from 记来源，行为与源 skill 一致；\n"
+        "· 合并后只注册合并版，别再注册源包，否则索引里三份描述互相竞争；\n"
+        "· 路由不靠代码：模型读 description 决定用不用，所以 description 要覆盖所有触发词；\n"
         "· __pycache__ 是 import 产生的字节码缓存，不要提交（.gitignore 已忽略）。",
     )
     print(f"当前模型来源：{resolve_provider()}")

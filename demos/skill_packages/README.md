@@ -28,6 +28,11 @@
 | `text_ops` | `count_terms`、`scan_sensitive` | 文本体检 + 敏感信息扫描 |
 | `workspace_ops` | 上面 4 个 | 由前两者合并，做「提交前自检」 |
 
+> 路由信号只有一个：**`SKILL.md` front matter 里的 `description`**。
+> 它会被注入 system prompt，模型据此决定读不读这个 skill。
+> `skill.yaml` 里的 `description` 只是给人看的元数据，不参与路由。
+> 所以合并后要检查 front matter 是否覆盖了所有能力的触发词。
+
 ## 合并规则
 
 1. 工具实现原样复制进 `workspace_ops/tools/`，不改写，保证两边行为一致；
