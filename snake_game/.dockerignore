@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+scores.db
+test_server.py
+engine.test.js
+package.json
