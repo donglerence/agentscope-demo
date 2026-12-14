@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>贪吃蛇小游戏 · Snake Arena</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <div>
+          <h1>Snake Arena</h1>
+          <p class="subtitle">前端 Canvas 引擎 · FastAPI 后端排行榜</p>
+        </div>
+      </div>
+      <div class="server-pill" id="server-status">
+        <span class="status-dot"></span>
+        <span>连接服务器中...</span>
+      </div>
+    </header>
+
+    <main class="layout">
+      <!-- 左侧游戏主区域 -->
+      <section class="game-panel">
+        <div class="hud-row">
+          <div class="stat-card">
+            <span class="stat-label">当前得分</span>
+            <span class="stat-value accent" id="score">0</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">本机最高</span>
+            <span class="stat-value" id="best-score">0</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">蛇身长度</span>
+            <span class="stat-value" id="snake-length">3</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">用时</span>
+            <span class="stat-value" id="elapsed-time">00:00</span>
+          </div>
+        </div>
+
+        <div class="controls-bar">
+          <div class="control-group">
+            <label for="difficulty-select">难度</label>
+            <select id="difficulty-select">
+              <option value="easy">简单</option>
+              <option value="normal" selected>普通</option>
+              <option value="hard">困难</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <label for="wall-mode-select">边界</label>
+            <select id="wall-mode-select">
+              <option value="classic" selected>经典撞墙</option>
+              <option value="wrap">穿墙模式</option>
+            </select>
+          </div>
+          <div class="control-actions">
+            <button id="btn-start" class="btn primary">开始游戏</button>
+            <button id="btn-pause" class="btn" disabled>暂停</button>
+            <button id="btn-sound" class="btn icon-btn" title="音效开关">🔊</button>
+          </div>
+        </div>
+
+        <div class="board-wrap">
+          <canvas id="game-canvas" width="520" height="520" aria-label="贪吃蛇画布"></canvas>
+
+          <!-- 初始/暂停遮罩 -->
+          <div class="overlay" id="game-overlay">
+            <div class="overlay-card" id="overlay-ready">
+              <h2>准备出发</h2>
+              <p>使用 <strong>方向键</strong> 或 <strong>WASD</strong> 控制方向</p>
+              <p class="hint">按 <code>Space</code> 暂停 / 继续，<code>R</code> 快速重开<br />每吃 5 个普通果实出现金色果实，7 秒内吃到加 30 分！</p>
+              <button id="btn-overlay-start" class="btn primary lg">开始游戏</button>
+            </div>
+
+            <div class="overlay-card hidden" id="overlay-paused">
+              <h2>游戏已暂停</h2>
+              <p>按 <code>Space</code> 或点击下方按钮继续</p>
+              <button id="btn-overlay-resume" class="btn primary lg">继续游戏</button>
+            </div>
+
+            <div class="overlay-card hidden" id="overlay-gameover">
+              <div class="gameover-badge" id="new-record-badge">🏆 新纪录！</div>
+              <h2 id="result-title">游戏结束</h2>
+              <div class="final-score-line">
+                <span>最终得分</span>
+                <strong id="final-score">0</strong>
+              </div>
+              <p class="gameover-meta" id="gameover-meta">吃了 0 个食物 · 用时 0 秒</p>
+
+              <form id="score-form" class="score-form">
+                <input
+                  type="text"
+                  id="player-name"
+                  maxlength="20"
+                  placeholder="输入你的昵称上榜..."
+                  required
+                />
+                <button type="submit" id="btn-submit-score" class="btn primary">提交成绩</button>
+              </form>
+              <p class="submit-feedback" id="submit-feedback"></p>
+
+              <button id="btn-overlay-restart" class="btn lg">再来一局</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 移动端方向键 -->
+        <div class="dpad" aria-label="触控方向键">
+          <button class="dpad-btn up" data-dir="UP" aria-label="上">▲</button>
+          <button class="dpad-btn left" data-dir="LEFT" aria-label="左">◀</button>
+          <button class="dpad-btn down" data-dir="DOWN" aria-label="下">▼</button>
+          <button class="dpad-btn right" data-dir="RIGHT" aria-label="右">▶</button>
+        </div>
+      </section>
+
+      <!-- 右侧服务器排行榜与统计 -->
+      <aside class="side-panel">
+        <div class="card">
+          <div class="card-header">
+            <h2>🏆 服务器排行榜</h2>
+            <button id="btn-refresh-board" class="btn sm">刷新</button>
+          </div>
+
+          <div class="tabs" id="leaderboard-tabs">
+            <button class="tab active" data-diff="all">全部</button>
+            <button class="tab" data-diff="easy">简单</button>
+            <button class="tab" data-diff="normal">普通</button>
+            <button class="tab" data-diff="hard">困难</button>
+          </div>
+
+          <div class="leaderboard-list" id="leaderboard-list">
+            <div class="empty-state">加载排行榜中...</div>
+          </div>
+        </div>
+
+        <div class="card stats-card">
+          <div class="card-header">
+            <h2>📊 全服统计</h2>
+          </div>
+          <div class="global-stats">
+            <div>
+              <span class="mini-label">已提交对局</span>
+              <strong id="stat-total-games">-</strong>
+            </div>
+            <div>
+              <span class="mini-label">全服最高分</span>
+              <strong id="stat-highest-score">-</strong>
+            </div>
+            <div>
+              <span class="mini-label">平均得分</span>
+              <strong id="stat-avg-score">-</strong>
+            </div>
+            <div>
+              <span class="mini-label">累计食物</span>
+              <strong id="stat-total-food">-</strong>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script type="module" src="/static/game.js"></script>
+</body>
+</html>

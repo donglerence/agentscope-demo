@@ -1,0 +1,1 @@
+"""Snake mini-game package."""
